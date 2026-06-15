@@ -57,7 +57,7 @@ class ApiConnection {
                     HashMap::class.java
                 )
 
-                var yesterdaysMap: HashMap<Any, Any>? = null
+                var yesterdaysMap: HashMap<*, *>? = null
                 try {
                     val yesterdaysResponse = requestDataObject(
                         "https://v6.exchangerate-api.com/v6/%API-KEY%/history/%CURRENCY%/%DATE%",
@@ -75,7 +75,7 @@ class ApiConnection {
                 }
 
                 val rates = map.mapKeys { it.key as String }.mapValues { v ->
-                    val yesterdayRate = yesterdaysMap?.get(v.key) as? Double ?: 0.0
+                    val yesterdayRate = (yesterdaysMap?.get(v.key) as? Number)?.toDouble() ?: 0.0
                     CurrencyUtils.CurrencyRate(
                         v.value as Double,
                         (v.value as Double) - yesterdayRate
