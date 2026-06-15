@@ -54,6 +54,7 @@ import com.example.myapplication.views.SettingsView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -71,24 +72,34 @@ class MainActivity : ComponentActivity() {
 
         internetStatusJob = lifecycleScope.launch(Dispatchers.IO) {
             while (true) {
-                Log.d("MainActivity", "Checking internet status...")
                 InternetConnectionHelper.checkConnection()
-                delay(1000 * 5) //5s
+                delay(10000) 
             }
         }
 
         refreshJob = lifecycleScope.launch(Dispatchers.IO) {
+            // Czekamy aż klucz API zostanie wczytany z SharedPreferences
+            while (SettingsViewModel.api_key.value.isBlank()) {
+                val savedKey = getSharedPreferences("currency_app_prefs", MODE_PRIVATE).getString("api_key", "")
+                if (!savedKey.isNullOrBlank()) {
+                    SettingsViewModel.api_key.value = savedKey
+                    break
+                }
+                delay(500)
+                Log.d("MainActivity", "Waiting for API key to be initialized...")
+            }
+            
+            Log.d("MainActivity", "Initial fetch start...")
             ApiConnection.getCurrentCurrencies(this@MainActivity)
+            
             var lastUpdate = System.currentTimeMillis()
             while (true) {
                 val refreshInterval = settingsViewModel.refreshInterval.value
-                if (System.currentTimeMillis() - lastUpdate < refreshInterval || refreshInterval == -1L) {
-                    delay(5000) // Check every 5 seconds if we need to refresh
-                    continue
+                if (refreshInterval > 0 && System.currentTimeMillis() - lastUpdate >= refreshInterval) {
+                    ApiConnection.getCurrentCurrencies(this@MainActivity)
+                    lastUpdate = System.currentTimeMillis()
                 }
-                Log.d("MainActivity", "Refreshing items every $refreshInterval ms")
-                ApiConnection.getCurrentCurrencies(this@MainActivity)
-                lastUpdate = System.currentTimeMillis()
+                delay(5000)
             }
         }
 
@@ -99,7 +110,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        Log.d("MainActivity", "Cancelling jobs")
         refreshJob?.cancel()
         internetStatusJob?.cancel()
     }

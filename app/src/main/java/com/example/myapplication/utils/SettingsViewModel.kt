@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.Context
 import android.util.Log
 import android.widget.Toast
-import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myapplication.networking.ApiConnection
@@ -37,7 +36,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setRefreshInterval(interval: Long) {
         viewModelScope.launch {
-            sharedPreferences.edit { putLong("refresh_interval", interval) }
+            sharedPreferences.edit().putLong("refresh_interval", interval).apply()
             _refreshInterval.value = interval
             Log.d("SettingsViewModel", "Refresh interval updated to $interval ms")
         }
@@ -45,7 +44,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setBaseCurrency(currency: String) {
         viewModelScope.launch {
-            sharedPreferences.edit { putString("base_currency", currency) }
+            sharedPreferences.edit().putString("base_currency", currency).apply()
             _baseCurrency.value = currency
             Log.d("SettingsViewModel", "Base currency updated to $currency")
             Toast.makeText(
@@ -65,12 +64,17 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setApiKey(key: String) {
         viewModelScope.launch {
-            sharedPreferences.edit { putString("api_key", key) }
-            api_key.value = key
-            Log.d("SettingsViewModel", "API key updated")
-            Toast.makeText(getApplication(), "Klucz API został zaktualizowany", Toast.LENGTH_SHORT)
-                .show()
-            ApiConnection.getCurrentCurrencies(getApplication())
+            // Używamy commit(), aby mieć pewność, że dane są na dysku przed wywołaniem API
+            val success = sharedPreferences.edit().putString("api_key", key).commit()
+            if (success) {
+                api_key.value = key
+                Log.d("SettingsViewModel", "API key updated and committed")
+                Toast.makeText(getApplication(), "Klucz API został zaktualizowany", Toast.LENGTH_SHORT)
+                    .show()
+                ApiConnection.getCurrentCurrencies(getApplication())
+            } else {
+                Log.e("SettingsViewModel", "Failed to commit API key to SharedPreferences")
+            }
         }
     }
 }
