@@ -55,8 +55,13 @@ class ApiConnection {
                 )
 
                 Log.d("ApiConnection", "Received response: $response")
+                val conversionRates = response.optJSONObject("conversion_rates")
+                if (conversionRates == null) {
+                    Log.e("ApiConnection", "Response missing conversion_rates: $response")
+                    return
+                }
                 val map = Gson().fromJson(
-                    response.getJSONObject("conversion_rates").toString(),
+                    conversionRates.toString(),
                     HashMap::class.java
                 )
 
@@ -66,10 +71,13 @@ class ApiConnection {
                         "https://v6.exchangerate-api.com/v6/%API-KEY%/history/%CURRENCY%/%DATE%",
                         Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, -1) }
                     )
-                    yesterdaysMap = Gson().fromJson(
-                        yesterdaysResponse.getJSONObject("conversion_rates").toString(),
-                        HashMap::class.java
-                    )
+                    val yesterdaysRates = yesterdaysResponse.optJSONObject("conversion_rates")
+                    if (yesterdaysRates != null) {
+                        yesterdaysMap = Gson().fromJson(
+                            yesterdaysRates.toString(),
+                            HashMap::class.java
+                        )
+                    }
                 } catch (e: Exception) {
                     Log.w("ApiConnection", "Could not fetch yesterday's rates (may require plan upgrade): ${e.message}")
                 }
