@@ -53,22 +53,29 @@ class ApiConnection {
                     "https://v6.exchangerate-api.com/v6/%API-KEY%/latest/%CURRENCY%",
                     null
                 )
-                val yesterdaysResponse = requestDataObject(
-                    "https://v6.exchangerate-api.com/v6/%API-KEY%/history/%CURRENCY%/%DATE%",
-                    Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, -1) }
-                )
 
                 Log.d("ApiConnection", "Received response: $response")
                 val map = Gson().fromJson(
                     response.getJSONObject("conversion_rates").toString(),
                     HashMap::class.java
                 )
-                val yesterdaysMap = Gson().fromJson(
-                    yesterdaysResponse.getJSONObject("conversion_rates").toString(),
-                    HashMap::class.java
-                )
+
+                var yesterdaysMap: HashMap<Any, Any>? = null
+                try {
+                    val yesterdaysResponse = requestDataObject(
+                        "https://v6.exchangerate-api.com/v6/%API-KEY%/history/%CURRENCY%/%DATE%",
+                        Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, -1) }
+                    )
+                    yesterdaysMap = Gson().fromJson(
+                        yesterdaysResponse.getJSONObject("conversion_rates").toString(),
+                        HashMap::class.java
+                    )
+                } catch (e: Exception) {
+                    Log.w("ApiConnection", "Could not fetch yesterday's rates (may require plan upgrade): ${e.message}")
+                }
+
                 val rates = map.mapKeys { it.key as String }.mapValues { v ->
-                    val yesterdayRate = yesterdaysMap.get(v.key) as? Double ?: 0.0
+                    val yesterdayRate = yesterdaysMap?.get(v.key) as? Double ?: 0.0
                     CurrencyUtils.CurrencyRate(
                         v.value as Double,
                         (v.value as Double) - yesterdayRate
