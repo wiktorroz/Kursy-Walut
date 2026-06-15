@@ -77,8 +77,6 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        internetStatusJob?.start()
-
         refreshJob = lifecycleScope.launch(Dispatchers.IO) {
             ApiConnection.getCurrentCurrencies(this@MainActivity)
             var lastUpdate = System.currentTimeMillis()
@@ -93,7 +91,6 @@ class MainActivity : ComponentActivity() {
                 lastUpdate = System.currentTimeMillis()
             }
         }
-        refreshJob?.start()
 
         setContent {
             MyApplicationApp()
