@@ -46,34 +46,34 @@ class ApiConnection {
                 return
             }
 
-            val response = requestDataObject(
-                "https://v6.exchangerate-api.com/v6/%API-KEY%/latest/%CURRENCY%",
-                null
-
-            )
-            val yesterdaysResponse = requestDataObject(
-                "https://v6.exchangerate-api.com/v6/%API-KEY%/history/%CURRENCY%/%DATE%",
-                Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, -1) }
-            )
-
-            Log.d("ApiConnection", "Received response: $response")
-            val map = Gson().fromJson(
-                response.getJSONObject("conversion_rates").toString(),
-                HashMap::class.java
-            )
-            val yesterdaysMap = Gson().fromJson(
-                yesterdaysResponse.getJSONObject("conversion_rates").toString(),
-                HashMap::class.java
-            )
-            val rates = map.mapKeys { it.key as String }.mapValues { v ->
-                CurrencyUtils.CurrencyRate(
-                    v.value as Double,
-                    v.value as Double - yesterdaysMap.get(v.key) as Double
-                )
-            }.toSortedMap()
-            CurrencyUtils.updateCurrentRates(rates)
-
             try {
+                val response = requestDataObject(
+                    "https://v6.exchangerate-api.com/v6/%API-KEY%/latest/%CURRENCY%",
+                    null
+                )
+                val yesterdaysResponse = requestDataObject(
+                    "https://v6.exchangerate-api.com/v6/%API-KEY%/history/%CURRENCY%/%DATE%",
+                    Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, -1) }
+                )
+
+                Log.d("ApiConnection", "Received response: $response")
+                val map = Gson().fromJson(
+                    response.getJSONObject("conversion_rates").toString(),
+                    HashMap::class.java
+                )
+                val yesterdaysMap = Gson().fromJson(
+                    yesterdaysResponse.getJSONObject("conversion_rates").toString(),
+                    HashMap::class.java
+                )
+                val rates = map.mapKeys { it.key as String }.mapValues { v ->
+                    val yesterdayRate = yesterdaysMap.get(v.key) as? Double ?: 0.0
+                    CurrencyUtils.CurrencyRate(
+                        v.value as Double,
+                        (v.value as Double) - yesterdayRate
+                    )
+                }.toSortedMap()
+                CurrencyUtils.updateCurrentRates(rates)
+
                 val sb = StringBuilder()
                 //TIMESTAMP
                 sb.append("${System.currentTimeMillis()}\n")
@@ -91,7 +91,7 @@ class ApiConnection {
                 }
                 Log.d("ApiConnection", "Saved rates.csv to app internal storage")
             } catch (e: Exception) {
-                Log.e("ApiConnection", "Failed to save rates.csv: ${e.message}")
+                Log.e("ApiConnection", "Failed to fetch or save currencies: ${e.message}", e)
             }
         }
     }
