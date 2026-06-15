@@ -15,6 +15,8 @@ import java.util.Date
 
 class ApiConnection {
     companion object {
+        private val httpClient = HttpClient()
+
         suspend fun requestDataObject(baseUrl: String, date: Calendar?): JSONObject {
             var url = baseUrl
             val currency = SettingsViewModel._baseCurrency.value
@@ -26,7 +28,7 @@ class ApiConnection {
                 url = url.replace("%DATE%", "$year/$month/$day")
             }
             url = url.replace("%API-KEY%", SettingsViewModel.api_key.value)
-            return JSONObject(HttpClient().get(url).body() as String)
+            return JSONObject(httpClient.get(url).body() as String)
         }
 
         suspend fun requestDetailsData(currencyCode: String): JSONObject {
